@@ -1,0 +1,43 @@
+# Actualise calendrier.json toutes les deux heures : la source refuse les pages web, le site lit donc sa propre copie.
+# Original : scripts/site/calendrier.yml du dépôt privé. À placer dans .github/workflows/ du dépôt public (droit GitHub « workflow »).
+name: Calendrier économique
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write # enregistrer calendrier.json
+  pages: write # demander la mise en ligne
+
+concurrency:
+  group: calendrier
+
+jobs:
+  actualiser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Télécharger le calendrier
+        run: |
+          # La source limite les demandes (réponse 429) : on insiste doucement.
+          for essai in 1 2 3 4; do
+            node .github/calendrier.mjs && exit 0
+            sleep 150
+          done
+          # Une panne passagère n'est pas une alerte, le prochain passage est dans deux heures. Plus d'un jour de retard, si.
+          node -e 'const c = JSON.parse(require("fs").readFileSync("calendrier.json", "utf8")); process.exit(Date.now() / 1000 - c.fetchedAt > 86400 ? 1 : 0)'
+      - name: Mettre en ligne si le calendrier a changé
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add calendrier.json
+          if git diff --cached --quiet; then echo 'Rien de nouveau'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m 'Calendrier économique à jour'
+          git pull -q --rebase
+          git push -q
+          # Un envoi fait par une tâche ne relance pas la mise en ligne : il faut la demander.
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

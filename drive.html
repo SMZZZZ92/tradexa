@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Le bouton officiel « Enregistrer dans Drive » de Google, dans un cadre à part : son script n'est chargé que si on le demande, jamais dans la page de Tradexa. Voir drive.js. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com; style-src 'unsafe-inline'; img-src data: https://ssl.gstatic.com; connect-src 'self'; frame-src https://*.google.com; base-uri 'none'; form-action 'none'">
+<title>Google Drive · Tradexa</title>
+<style>
+html { overflow: hidden; }
+html, body { margin: 0; background: transparent; }
+body { padding: 6px 0; }
+</style>
+</head>
+<body><div id="bouton"></div><script src="drive.js"></script></body>
+</html>
